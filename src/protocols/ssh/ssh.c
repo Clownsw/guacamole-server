@@ -22,6 +22,8 @@
 #include "argv.h"
 #include "common-ssh/sftp.h"
 #include "common-ssh/ssh.h"
+#include "guacamole/client-types.h"
+#include "guacamole/protocol.h"
 #include "settings.h"
 #include "sftp.h"
 #include "ssh.h"
@@ -168,6 +170,46 @@ static char* guac_ssh_get_credential(guac_client *client, char* cred_name) {
     guac_ssh_client* ssh_client = (guac_ssh_client*) client->data;
     return guac_terminal_prompt(ssh_client->term, cred_name, false);
 
+}
+
+/**
+ * A function used to check whether the given username has an expired password, by executing a command on the server.
+ * 
+ * @param session 
+ *      The underlying SSH session from libssh2.
+ * @param username 
+ *      A username to check for password expiration
+ * @return 
+ *      1 if password is expired, 0 if not expired, -1 on error
+ */
+static int check_password_expired(LIBSSH2_SESSION *session, const char *username) {
+    LIBSSH2_CHANNEL *channel;
+    char buffer[1024];
+    int expired = -1;
+    
+    channel = libssh2_channel_open_session(session);
+    if (!channel) return -1;
+    
+    char cmd[512];
+    snprintf(cmd, sizeof(cmd), 
+        "LANG=C LC_ALL=C chage -l '%s' 2>/dev/null | "
+        "grep -E '^Last password change' | "
+        "grep -q 'password must be changed' && exit 1 || exit 0",
+        username);
+
+    if (libssh2_channel_exec(channel, cmd) == 0) {
+        int bytes_read;
+        while ((bytes_read = libssh2_channel_read(channel, buffer, sizeof(buffer))) > 0);
+        
+        libssh2_channel_wait_closed(channel);
+        int exit_status = libssh2_channel_get_exit_status(channel);
+        
+        if (exit_status == 1) expired = 1;
+        else if (exit_status == 0) expired = 0;
+    }
+    
+    libssh2_channel_free(channel);
+    return expired;
 }
 
 void* ssh_input_thread(void* data) {
@@ -396,6 +438,16 @@ void* ssh_client_thread(void* data) {
                     "Unable to forward locale: SSH server refused to set "
                     "\"LANG\" environment variable.");
         }
+    }
+
+    const int check_password_expired_result = check_password_expired(ssh_client->session->session, settings->username);
+
+    guac_client_log(client, GUAC_LOG_DEBUG, "The username [%s] maybe has a expired password: [%d].", settings->username, check_password_expired_result);
+
+    if (check_password_expired_result) {
+        guac_client_log(client, GUAC_LOG_DEBUG, "The username [%s] has a expired password.", settings->username);
+
+        guac_protocol_send_password_expired(client->socket);
     }
 
     /* If a command is specified, run that instead of a shell */

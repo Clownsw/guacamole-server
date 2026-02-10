@@ -48,3 +48,8 @@ doc/*/doxygen-output
 
 # IDE metadata
 nbproject/
+
+# vscode
+.cache/
+.vscode/
+compile_commands.json

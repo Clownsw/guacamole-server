@@ -1109,6 +1109,14 @@ int guac_protocol_send_clipboard(guac_socket* socket, const guac_stream* stream,
 int guac_protocol_send_name(guac_socket* socket, const char* name);
 
 /**
+ * Sends a password expired instruction over the given guac_socket connection.
+ *
+ * @param socket The guac_socket connection to use.
+ * @return Zero on success, non-zero on error.
+ */
+int guac_protocol_send_password_expired(guac_socket* socket);
+
+/**
  * Decodes the given base64-encoded string in-place. The base64 string must
  * be NULL-terminated.
  *

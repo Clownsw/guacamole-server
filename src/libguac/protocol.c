@@ -24,6 +24,7 @@
 #include "guacamole/object.h"
 #include "guacamole/protocol.h"
 #include "guacamole/protocol-types.h"
+#include "guacamole/socket-types.h"
 #include "guacamole/socket.h"
 #include "guacamole/stream.h"
 #include "guacamole/unicode.h"
@@ -1310,6 +1311,15 @@ int guac_protocol_send_video(guac_socket* socket, const guac_stream* stream,
 
     return ret_val;
 
+}
+
+int guac_protocol_send_password_expired(guac_socket* socket) {
+    int ret_val;
+    guac_socket_instruction_begin(socket);
+    ret_val = guac_socket_write_string(socket, "16.password-expired;");
+    guac_socket_instruction_end(socket);
+
+    return ret_val;
 }
 
 /**
