@@ -448,6 +448,8 @@ void* ssh_client_thread(void* data) {
         guac_client_log(client, GUAC_LOG_DEBUG, "The username [%s] has a expired password.", settings->username);
 
         guac_protocol_send_password_expired(client->socket);
+
+        guac_socket_flush(client->socket);
     }
 
     /* If a command is specified, run that instead of a shell */
