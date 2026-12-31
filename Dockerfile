@@ -25,6 +25,9 @@
 ARG ALPINE_BASE_IMAGE=latest
 FROM alpine:${ALPINE_BASE_IMAGE} AS builder
 
+# Add a mirror to this.
+RUN sed -i 's#https\?://dl-cdn.alpinelinux.org/alpine#https://mirrors.tuna.tsinghua.edu.cn/alpine#g' /etc/apk/repositories
+
 # Install build dependencies
 RUN apk add --no-cache                \
         autoconf                      \
@@ -164,6 +167,9 @@ ENV GUACD_LOG_LEVEL=info
 
 # Copy build artifacts into this stage
 COPY --from=builder ${PREFIX_DIR} ${PREFIX_DIR}
+
+# Add a mirror to this.
+RUN sed -i 's#https\?://dl-cdn.alpinelinux.org/alpine#https://mirrors.tuna.tsinghua.edu.cn/alpine#g' /etc/apk/repositories
 
 # Bring runtime environment up to date and install runtime dependencies
 RUN apk add --no-cache                \
