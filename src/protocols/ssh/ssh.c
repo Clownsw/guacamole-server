@@ -440,16 +440,29 @@ void* ssh_client_thread(void* data) {
         }
     }
 
-    const int check_password_expired_result = check_password_expired(ssh_client->session->session, settings->username);
+    if (!settings->check_password_expired) {
+        guac_client_log(client, GUAC_LOG_DEBUG, "Password expiration check is disabled for user [%s]; skipping check.",
+                settings->username != NULL ? settings->username : "");
+    }
+    else if (settings->username == NULL) {
+        guac_client_log(client, GUAC_LOG_DEBUG, "Username is empty; skipping password expiration check.");
+    }
+    else {
+        const int check_password_expired_result = check_password_expired(ssh_client->session->session, settings->username);
 
-    guac_client_log(client, GUAC_LOG_DEBUG, "The username [%s] maybe has a expired password: [%d].", settings->username, check_password_expired_result);
+        guac_client_log(client, GUAC_LOG_DEBUG, "The username [%s] maybe has a expired password: [%d].", settings->username, check_password_expired_result);
 
-    if (check_password_expired_result) {
-        guac_client_log(client, GUAC_LOG_DEBUG, "The username [%s] has a expired password.", settings->username);
+        if (check_password_expired_result == 1) {
+            guac_client_log(client, GUAC_LOG_DEBUG, "The username [%s] has a expired password.", settings->username);
 
-        guac_protocol_send_password_expired(client->socket);
+            guac_protocol_send_password_expired(client->socket);
 
-        guac_socket_flush(client->socket);
+            guac_socket_flush(client->socket);
+        }
+        else if (check_password_expired_result < 0) {
+            guac_client_log(client, GUAC_LOG_WARNING, "Password expiration check failed for user [%s]: result [%d] (unknown).",
+                    settings->username, check_password_expired_result);
+        }
     }
 
     /* If a command is specified, run that instead of a shell */

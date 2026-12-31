@@ -76,6 +76,7 @@ const char* GUAC_SSH_CLIENT_ARGS[] = {
     "wol-broadcast-addr",
     "wol-udp-port",
     "wol-wait-time",
+    "check-password-expired",
     NULL
 };
 
@@ -332,6 +333,11 @@ enum SSH_ARGS_IDX {
      */
     IDX_WOL_WAIT_TIME,
 
+    /**
+     * Whether to perform the SSH password expiration check (default enabled).
+     */
+    IDX_CHECK_PASSWORD_EXPIRED,
+
     SSH_ARGS_COUNT
 };
 
@@ -550,6 +556,11 @@ guac_ssh_settings* guac_ssh_parse_args(guac_user* user,
                 IDX_WOL_WAIT_TIME, GUAC_WOL_DEFAULT_BOOT_WAIT_TIME);
         
     }
+
+    /* Parse password expiration check flag (default enabled for older clients) */
+    settings->check_password_expired =
+        guac_user_parse_args_boolean(user, GUAC_SSH_CLIENT_ARGS, argv,
+                IDX_CHECK_PASSWORD_EXPIRED, true);
 
     /* Parsing was successful */
     return settings;

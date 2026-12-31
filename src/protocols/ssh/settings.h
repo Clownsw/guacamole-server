@@ -296,6 +296,13 @@ typedef struct guac_ssh_settings {
      */
     int wol_wait_time;
 
+    /**
+     * Whether to run the post-authentication password expiration check via a
+     * second SSH channel. Enabled by default for compatibility with clients
+     * that do not send this parameter.
+     */
+    bool check_password_expired;
+
 } guac_ssh_settings;
 
 /**
