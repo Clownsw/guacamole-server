@@ -22,11 +22,11 @@
 #
 
 # The Alpine Linux image that should be used as the basis for the guacd image
-ARG ALPINE_BASE_IMAGE=latest
+# Note: keep 3.18 as the build base; newer Alpine releases removed the
+# OpenSSL 1.1 compatibility development package required by this branch's
+# dependency build.
+ARG ALPINE_BASE_IMAGE=3.18
 FROM alpine:${ALPINE_BASE_IMAGE} AS builder
-
-# Target CPU architecture, provided automatically by BuildKit (e.g. amd64, arm64)
-ARG TARGETARCH
 
 # Add a mirror to this.
 RUN sed -i 's#https\?://dl-cdn.alpinelinux.org/alpine#https://mirrors.tuna.tsinghua.edu.cn/alpine#g' /etc/apk/repositories
@@ -45,7 +45,7 @@ RUN apk add --no-cache                \
         libtool                       \
         libwebp-dev                   \
         make                          \
-        openssl-dev                   \
+        openssl1.1-compat-dev         \
         pango-dev                     \
         pulseaudio-dev                \
         util-linux-dev
@@ -104,7 +104,6 @@ ARG FREERDP_OPTS="\
     -DWITH_SERVER_INTERFACE=OFF \
     -DWITH_SHADOW_MAC=OFF \
     -DWITH_SHADOW_X11=OFF \
-    -DWITH_SSE2=ON \
     -DWITH_WAYLAND=OFF \
     -DWITH_X11=OFF \
     -DWITH_X264=OFF \
@@ -119,7 +118,8 @@ ARG FREERDP_OPTS="\
     -DWITH_ZLIB=ON"
 
 ARG GUACAMOLE_SERVER_OPTS="\
-    --disable-guaclog"
+    --disable-guaclog \
+    CPPFLAGS=-Wno-error=deprecated-declarations"
 
 ARG LIBSSH2_OPTS="\
     -DBUILD_EXAMPLES=OFF \
@@ -141,13 +141,8 @@ ARG LIBWEBSOCKETS_OPTS="\
     -DLWS_WITHOUT_TEST_SERVER_EXTPOLL=ON \
     -DLWS_WITH_STATIC=OFF"
 
-# Build guacamole-server and its core protocol library dependencies.
-# SSE2 is an x86-only optimization; disable it when crossing to arm64.
-RUN if [ "$TARGETARCH" = "arm64" ]; then \
-        FREERDP_OPTS="$(echo "$FREERDP_OPTS" | sed 's/-DWITH_SSE2=ON/-DWITH_SSE2=OFF/')"; \
-        export FREERDP_OPTS; \
-    fi && \
-    ${BUILD_DIR}/src/guacd-docker/bin/build-all.sh
+# Build guacamole-server and its core protocol library dependencies
+RUN ${BUILD_DIR}/src/guacd-docker/bin/build-all.sh
 
 # Record the packages of all runtime library dependencies
 RUN ${BUILD_DIR}/src/guacd-docker/bin/list-dependencies.sh \
