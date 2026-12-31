@@ -16,15 +16,17 @@ permissions:
   contents: read
   packages: write
 
-env:
-  IMAGE_NAME: ghcr.io/${{ github.repository }}
-
 jobs:
   build-arm64:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Compute lowercase image name
+        id: image
+        shell: bash
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -38,7 +40,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.IMAGE_NAME }}
+          images: ${{ steps.image.outputs.name }}
           tags: |
             type=ref,event=branch,suffix=-arm64
             type=ref,event=tag,suffix=-arm64
@@ -65,12 +67,12 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           OUT="dist/guacd-arm64-${{ github.sha }}.tar.gz"
-          docker save "${{ env.IMAGE_NAME }}:guacd-arm64" | gzip -9 > "$OUT"
+          docker save "${{ steps.image.outputs.name }}:guacd-arm64" | gzip -9 > "$OUT"
           (cd dist && sha256sum "guacd-arm64-${{ github.sha }}.tar.gz" > "guacd-arm64-${{ github.sha }}.tar.gz.sha256")
           cat > dist/OFFLINE-IMAGE.txt <<EOF
           Offline arm64 docker image for guacamole-server
           Commit: ${{ github.sha }}
-          Image:  ${{ env.IMAGE_NAME }}:guacd-arm64
+          Image:  ${{ steps.image.outputs.name }}:guacd-arm64
           Load:   docker load -i guacd-arm64-${{ github.sha }}.tar.gz
           Verify: sha256sum -c guacd-arm64-${{ github.sha }}.tar.gz.sha256
           EOF
