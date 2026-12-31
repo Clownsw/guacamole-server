@@ -71,7 +71,9 @@ ARG WITH_FREERDP='2(\.\d+)+'
 ARG WITH_LIBSSH2='libssh2-\d+(\.\d+)+'
 ARG WITH_LIBTELNET='\d+(\.\d+)+'
 ARG WITH_LIBVNCCLIENT='LibVNCServer-\d+(\.\d+)+'
-ARG WITH_LIBWEBSOCKETS='v\d+(\.\d+)+'
+# Pin to libwebsockets 4.x: 5.x enables HTTP/3 by default which forces the
+# GnuTLS TLS backend, while this image only provides OpenSSL 1.1 compat.
+ARG WITH_LIBWEBSOCKETS='v4(\.\d+)+'
 
 #
 # Default build options for each core protocol support library, as well as
