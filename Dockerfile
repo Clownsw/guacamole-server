@@ -25,6 +25,9 @@
 ARG ALPINE_BASE_IMAGE=latest
 FROM alpine:${ALPINE_BASE_IMAGE} AS builder
 
+# Target CPU architecture, provided automatically by BuildKit (e.g. amd64, arm64)
+ARG TARGETARCH
+
 # Add a mirror to this.
 RUN sed -i 's#https\?://dl-cdn.alpinelinux.org/alpine#https://mirrors.tuna.tsinghua.edu.cn/alpine#g' /etc/apk/repositories
 
@@ -138,8 +141,13 @@ ARG LIBWEBSOCKETS_OPTS="\
     -DLWS_WITHOUT_TEST_SERVER_EXTPOLL=ON \
     -DLWS_WITH_STATIC=OFF"
 
-# Build guacamole-server and its core protocol library dependencies
-RUN ${BUILD_DIR}/src/guacd-docker/bin/build-all.sh
+# Build guacamole-server and its core protocol library dependencies.
+# SSE2 is an x86-only optimization; disable it when crossing to arm64.
+RUN if [ "$TARGETARCH" = "arm64" ]; then \
+        FREERDP_OPTS="$(echo "$FREERDP_OPTS" | sed 's/-DWITH_SSE2=ON/-DWITH_SSE2=OFF/')"; \
+        export FREERDP_OPTS; \
+    fi && \
+    ${BUILD_DIR}/src/guacd-docker/bin/build-all.sh
 
 # Record the packages of all runtime library dependencies
 RUN ${BUILD_DIR}/src/guacd-docker/bin/list-dependencies.sh \
